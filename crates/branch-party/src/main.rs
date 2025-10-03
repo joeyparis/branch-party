@@ -169,6 +169,7 @@ fn main() -> Result<()> {
                     Ok(()) => {
                         println!("Git hooks installed for automatic party updates.");
                         println!("  - Auto-updates will trigger when you commit to member branches");
+                        println!("  - Direct commits to party branches are blocked for protection");
                         println!("  - Configure auto-update settings in .git/branch-party/config.yaml");
                     }
                     Err(e) => {

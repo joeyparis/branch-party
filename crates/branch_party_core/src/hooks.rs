@@ -24,6 +24,9 @@ impl<'a> GitHookManager<'a> {
             return Err(Error::config(format!("Git hooks directory not found: {}", hooks_dir.display())));
         }
 
+        // Install pre-commit hook (to prevent direct commits to party branches)
+        self.install_pre_commit_hook(&hooks_dir)?;
+        
         // Install post-commit hook
         self.install_post_commit_hook(&hooks_dir)?;
         
@@ -38,10 +41,12 @@ impl<'a> GitHookManager<'a> {
     pub fn uninstall_hooks(&self) -> Result<()> {
         let hooks_dir = self.repo_path.join(".git/hooks");
         
+        let pre_commit_hook = hooks_dir.join("pre-commit");
         let post_commit_hook = hooks_dir.join("post-commit");
         let post_merge_hook = hooks_dir.join("post-merge");
 
         // Remove hooks if they exist and were created by branch-party
+        self.remove_hook_if_ours(&pre_commit_hook)?;
         self.remove_hook_if_ours(&post_commit_hook)?;
         self.remove_hook_if_ours(&post_merge_hook)?;
 
@@ -237,6 +242,76 @@ fi
 "#, repo_path, repo_path, repo_path, repo_path)
     }
 
+    /// Install pre-commit hook to prevent direct commits to party branches
+    fn install_pre_commit_hook(&self, hooks_dir: &Path) -> Result<()> {
+        let hook_path = hooks_dir.join("pre-commit");
+        let hook_content = self.generate_pre_commit_hook_content();
+        
+        if hook_path.exists() {
+            let existing_content = fs::read_to_string(&hook_path)?;
+            if !existing_content.contains("# branch-party protection") {
+                let combined_content = format!("{}\n\n{}", hook_content, existing_content);
+                fs::write(&hook_path, combined_content)?;
+            }
+        } else {
+            fs::write(&hook_path, hook_content)?;
+        }
+        
+        // Make executable
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&hook_path)?.permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&hook_path, perms)?;
+        }
+
+        info!("Installed pre-commit hook");
+        Ok(())
+    }
+
+    /// Generate pre-commit hook content
+    fn generate_pre_commit_hook_content(&self) -> String {
+        r#"#!/bin/sh
+# branch-party protection pre-commit hook
+# Prevents direct commits to party branches
+
+# Get the current branch name
+BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
+
+# Check if we're on a party branch
+if echo "$BRANCH_NAME" | grep -q "^party/"; then
+    echo "❌ ERROR: Direct commits to party branches are not allowed!"
+    echo ""
+    echo "Party branches are automatically managed by branch-party."
+    echo "To make changes, commit to one of the source branches instead:"
+    echo ""
+    
+    # Try to show which branches feed into this party
+    PARTY_NAME=$(echo "$BRANCH_NAME" | sed 's/^party\///')
+    echo "For party '$PARTY_NAME', make changes to:"
+    
+    # Try to extract member branches from config (best effort)
+    CONFIG_FILE=".git/branch-party/config.yaml"
+    if [ -f "$CONFIG_FILE" ]; then
+        # Simple grep-based extraction (not perfect but helpful)
+        awk '/^[[:space:]]*'"$PARTY_NAME"':/,/^[[:space:]]*[^[:space:]]/ {
+            if (/^[[:space:]]*- /) {
+                gsub(/^[[:space:]]*- /, "  • ");
+                print
+            }
+        }' "$CONFIG_FILE" | head -10
+    fi
+    
+    echo ""
+    echo "Then the party branch will be automatically updated."
+    echo "Use 'git switch <source-branch>' to switch to a source branch."
+    echo ""
+    exit 1
+fi
+"#.to_string()
+    }
+
     /// Remove hook if it was created by branch-party
     fn remove_hook_if_ours(&self, hook_path: &Path) -> Result<()> {
         if !hook_path.exists() {
@@ -244,7 +319,7 @@ fi
         }
 
         let content = fs::read_to_string(hook_path)?;
-        if content.contains("# branch-party auto-update") {
+        if content.contains("# branch-party auto-update") || content.contains("# branch-party protection") {
             // If the entire file is ours, remove it
             if content.lines().filter(|line| !line.trim().is_empty() && !line.starts_with('#')).count() <= 10 {
                 fs::remove_file(hook_path)?;
@@ -256,7 +331,7 @@ fi
                 let mut skip_our_section = false;
                 
                 for line in lines {
-                    if line.contains("# branch-party auto-update") {
+                    if line.contains("# branch-party auto-update") || line.contains("# branch-party protection") {
                         skip_our_section = true;
                         continue;
                     }
