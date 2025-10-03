@@ -2,7 +2,7 @@ use anyhow::Result;
 use branch_party_core::{
     ConfigLoader, CliOverrides, GitRepo, MergePlanner, MergeExecutor, 
     ExecutionOptionsBuilder, format_plan, ConflictPolicy,
-    MergeOrderStrategy
+    MergeOrderStrategy, InteractiveSelector
 };
 use clap::{CommandFactory, Parser, Subcommand};
 use std::path::PathBuf;
@@ -37,6 +37,15 @@ enum Commands {
     },
     /// List all parties and their members
     List,
+    /// Interactive branch selection for parties
+    Select {
+        /// Party name to configure (optional - will prompt if not provided)
+        #[arg(long)]
+        party: Option<String>,
+        /// Create a new party instead of editing existing
+        #[arg(long)]
+        new: bool,
+    },
     /// Show dependency graph for a party
     Graph {
         /// Party name to show graph for
@@ -153,6 +162,21 @@ fn main() -> Result<()> {
                         println!("    - {}", member);
                     }
                 }
+            }
+        }
+        Commands::Select { party, new } => {
+            let git_repo = GitRepo::open(&repo_path)?;
+            let selector = InteractiveSelector::new(&git_repo, &config_loader);
+            
+            if new {
+                // Create a new party
+                selector.create_new_party()?;
+            } else if let Some(party_name) = party {
+                // Configure specific party
+                selector.select_branches_for_party(&party_name)?;
+            } else {
+                // Let user choose or create party
+                selector.interactive_party_selection()?;
             }
         }
         Commands::Graph { party, format } => {

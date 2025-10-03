@@ -135,6 +135,7 @@ dependencies = [
  "directories",
  "git2",
  "indicatif",
+ "inquire",
  "petgraph",
  "predicates",
  "serde",

@@ -47,6 +47,15 @@ cargo run --bin branch-party -- init --with-sample
 # List configured parties  
 cargo run --bin branch-party -- list
 
+# Interactive branch selection
+cargo run --bin branch-party -- select
+
+# Create new party interactively
+cargo run --bin branch-party -- select --new
+
+# Configure specific party
+cargo run --bin branch-party -- select --party my-party
+
 # Validate configuration
 cargo run --bin branch-party -- validate
 

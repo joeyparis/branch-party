@@ -2,6 +2,7 @@ pub mod config;
 pub mod config_loader;
 pub mod error;
 pub mod git;
+pub mod interactive;
 pub mod merge_executor;
 pub mod merge_planner;
 pub mod model;
@@ -13,6 +14,7 @@ pub use config::{Config, Party, ConflictMode, ConflictPolicy, MergeOrderStrategy
 pub use config_loader::{ConfigLoader, CliOverrides};
 pub use error::{Error, Result};
 pub use git::{GitRepo, MergeResult as GitMergeResult};
+pub use interactive::InteractiveSelector;
 pub use merge_executor::{MergeExecutor, ExecutionOptions, ExecutionOptionsBuilder};
 pub use merge_planner::{MergePlanner, format_plan};
 pub use model::{BranchSpec, MergePlan, MergeStep, RepoState};
