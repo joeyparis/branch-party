@@ -123,7 +123,7 @@ impl Default for ConflictMode {
 impl Default for AutoUpdateConfig {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             parties: AutoUpdateParties::default(),
             push: false,
             quiet: false,

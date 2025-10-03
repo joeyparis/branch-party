@@ -40,6 +40,9 @@ enum Commands {
         /// Disable git hooks installation (even if with_sample is true)
         #[arg(long)]
         no_hooks: bool,
+        /// Force reinitialization if already initialized
+        #[arg(long)]
+        force: bool,
     },
     /// List all parties and their members
     List,
@@ -154,11 +157,39 @@ fn main() -> Result<()> {
     }
 
     match cli.command {
-        Commands::Init { with_sample, with_hooks, no_hooks } => {
+        Commands::Init { with_sample, with_hooks, no_hooks, force } => {
+            // Check if already initialized
+            if config_loader.is_initialized() && !force {
+                println!("⚠️  branch-party is already initialized in this repository.");
+                println!("   Configuration exists at: {}", config_loader.repo_config_path().display());
+                println!("");
+                println!("   Use --force to reinitialize and overwrite existing configuration.");
+                println!("   Use --with-hooks to add git hooks to existing setup.");
+                
+                // Still allow hooks installation even if config exists
+                if with_hooks {
+                    let hook_manager = GitHookManager::new(&repo_path, &config_loader);
+                    match hook_manager.install_hooks() {
+                        Ok(()) => {
+                            println!("");
+                            println!("✅ Git hooks installed for automatic party updates.");
+                            println!("   - Auto-updates will trigger when you commit to member branches");
+                            println!("   - Direct commits to party branches are blocked for protection");
+                            println!("   - Configure auto-update settings in .git/branch-party/config.yaml");
+                        }
+                        Err(e) => {
+                            println!("");
+                            println!("❌ Failed to install git hooks: {}", e);
+                        }
+                    }
+                }
+                return Ok(());
+            }
+            
             let config_path = config_loader.init_repo_config(with_sample)?;
-            println!("Initialized configuration at: {}", config_path.display());
+            println!("✅ Initialized configuration at: {}", config_path.display());
             if with_sample {
-                println!("Sample parties created. Edit the configuration to match your branches.");
+                println!("   Sample parties created. Edit the configuration to match your branches.");
             }
             
             // Install git hooks if requested or if with_sample is true (unless no_hooks is specified)
@@ -167,14 +198,16 @@ fn main() -> Result<()> {
                 let hook_manager = GitHookManager::new(&repo_path, &config_loader);
                 match hook_manager.install_hooks() {
                     Ok(()) => {
-                        println!("Git hooks installed for automatic party updates.");
-                        println!("  - Auto-updates will trigger when you commit to member branches");
-                        println!("  - Direct commits to party branches are blocked for protection");
-                        println!("  - Configure auto-update settings in .git/branch-party/config.yaml");
+                        println!("");
+                        println!("✅ Git hooks installed for automatic party updates.");
+                        println!("   - Auto-updates will trigger when you commit to member branches");
+                        println!("   - Direct commits to party branches are blocked for protection");
+                        println!("   - Configure auto-update settings in .git/branch-party/config.yaml");
                     }
                     Err(e) => {
-                        println!("Warning: Failed to install git hooks: {}", e);
-                        println!("You can install them later with: branch-party init --with-hooks");
+                        println!("");
+                        println!("⚠️  Failed to install git hooks: {}", e);
+                        println!("   You can install them later with: branch-party init --with-hooks");
                     }
                 }
             }

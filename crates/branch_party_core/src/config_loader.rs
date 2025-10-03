@@ -86,6 +86,11 @@ impl ConfigLoader {
         }
     }
 
+    /// Check if branch-party is already initialized
+    pub fn is_initialized(&self) -> bool {
+        self.repo_config_path().exists()
+    }
+
     /// Write a starter config file to the repo
     pub fn init_repo_config(&self, with_sample: bool) -> Result<PathBuf> {
         let config_dir = self.repo_path.join(".git").join("branch-party");

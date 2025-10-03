@@ -58,6 +58,9 @@ impl<'a> GitHookManager<'a> {
     pub fn should_auto_update(&self, branch_name: &str) -> Result<Vec<String>> {
         let config = self.config_loader.load_config(None)?;
         
+        debug!("Loaded config: auto_update.enabled = {}, {} parties configured", 
+               config.auto_update.enabled, config.parties.len());
+        
         if !config.auto_update.enabled {
             debug!("Auto-update is disabled");
             return Ok(Vec::new());
@@ -67,15 +70,23 @@ impl<'a> GitHookManager<'a> {
         
         // Find parties that contain this branch
         for (party_name, party) in &config.parties {
-            if party.members.iter().any(|member| {
+            debug!("Checking party '{}' with members: {:?}", party_name, party.members);
+            let branch_matches = party.members.iter().any(|member| {
                 // Handle party references (@party_name) and direct branch references
-                member == branch_name || member == &format!("origin/{}", branch_name)
-            }) {
+                let matches = member == branch_name || member == &format!("origin/{}", branch_name);
+                debug!("  member '{}' matches branch '{}': {}", member, branch_name, matches);
+                matches
+            });
+            
+            if branch_matches {
+                debug!("Party '{}' contains branch '{}'", party_name, branch_name);
                 // Check if this party should be auto-updated
                 let should_update = match &config.auto_update.parties {
                     AutoUpdateParties::All(_) => true,
                     AutoUpdateParties::Specific(party_list) => party_list.contains(party_name),
                 };
+                
+                debug!("Should auto-update party '{}': {}", party_name, should_update);
                 
                 if should_update {
                     affected_parties.push(party_name.clone());
