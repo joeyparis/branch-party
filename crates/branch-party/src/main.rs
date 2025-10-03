@@ -2,7 +2,7 @@ use anyhow::Result;
 use branch_party_core::{
     ConfigLoader, CliOverrides, GitRepo, MergePlanner, MergeExecutor, 
     ExecutionOptionsBuilder, format_plan, ConflictPolicy,
-    MergeOrderStrategy, InteractiveSelector
+    MergeOrderStrategy, InteractiveSelector, GitHookManager
 };
 use clap::{CommandFactory, Parser, Subcommand};
 use std::path::PathBuf;
@@ -34,6 +34,12 @@ enum Commands {
         /// Include sample party configurations
         #[arg(long)]
         with_sample: bool,
+        /// Install git hooks for automatic party updates
+        #[arg(long)]
+        with_hooks: bool,
+        /// Disable git hooks installation (even if with_sample is true)
+        #[arg(long)]
+        no_hooks: bool,
     },
     /// List all parties and their members
     List,
@@ -122,6 +128,11 @@ enum Commands {
         /// Shell type
         shell: clap_complete::Shell,
     },
+    /// Auto-update parties affected by branch changes (used by git hooks)
+    AutoUpdate {
+        /// Branch name that was updated
+        branch: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -143,11 +154,28 @@ fn main() -> Result<()> {
     }
 
     match cli.command {
-        Commands::Init { with_sample } => {
+        Commands::Init { with_sample, with_hooks, no_hooks } => {
             let config_path = config_loader.init_repo_config(with_sample)?;
             println!("Initialized configuration at: {}", config_path.display());
             if with_sample {
                 println!("Sample parties created. Edit the configuration to match your branches.");
+            }
+            
+            // Install git hooks if requested or if with_sample is true (unless no_hooks is specified)
+            let should_install_hooks = with_hooks || (with_sample && !no_hooks);
+            if should_install_hooks {
+                let hook_manager = GitHookManager::new(&repo_path, &config_loader);
+                match hook_manager.install_hooks() {
+                    Ok(()) => {
+                        println!("Git hooks installed for automatic party updates.");
+                        println!("  - Auto-updates will trigger when you commit to member branches");
+                        println!("  - Configure auto-update settings in .branch-party/config.yaml");
+                    }
+                    Err(e) => {
+                        println!("Warning: Failed to install git hooks: {}", e);
+                        println!("You can install them later with: branch-party init --with-hooks");
+                    }
+                }
             }
         }
         Commands::List => {
@@ -351,6 +379,27 @@ fn main() -> Result<()> {
         }
         Commands::Clean { party } => {
             println!("Clean - Not yet implemented");
+        }
+        Commands::AutoUpdate { branch } => {
+            let hook_manager = GitHookManager::new(&repo_path, &config_loader);
+            
+            match hook_manager.should_auto_update(&branch) {
+                Ok(affected_parties) => {
+                    if !affected_parties.is_empty() {
+                        info!("Branch '{}' affects parties: {:?}", branch, affected_parties);
+                        if let Err(e) = hook_manager.execute_auto_update(affected_parties) {
+                            error!("Auto-update failed: {}", e);
+                            std::process::exit(1);
+                        }
+                    } else {
+                        info!("Branch '{}' does not affect any parties or auto-update is disabled", branch);
+                    }
+                }
+                Err(e) => {
+                    error!("Failed to check auto-update requirements: {}", e);
+                    std::process::exit(1);
+                }
+            }
         }
         Commands::Completions { shell } => {
             let mut app = Cli::command();

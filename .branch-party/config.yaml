@@ -5,28 +5,11 @@
 base_branch: main
 # Party definitions
 # Each party can contain branches or references to other parties (@party_name)
-parties:
-  qa:
-    members:
-    - feature/a
-    - feature/b
-    - '@payments'
-    # Options: listed, newest_first, oldest_first
-    merge_order: listed
-    conflict_policy:
-      # Options: ours, theirs, union, manual
-      default: ours
-      overrides:
-      - path: Gemfile.lock
-        mode: ours
-      - path: yarn.lock
-        mode: theirs
-  payments:
-    members:
-    - feature/pay-ux
-    - feature/pay-api
-    # Options: listed, newest_first, oldest_first
-    merge_order: listed
-    conflict_policy:
-      default: manual
-      overrides: []
+parties: {}
+auto_update:
+  enabled: false
+# Party definitions
+# Each party can contain branches or references to other parties (@party_name)
+  parties: all
+  push: false
+  quiet: false

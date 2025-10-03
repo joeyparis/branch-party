@@ -8,6 +8,31 @@ pub struct Config {
 
     #[serde(default)]
     pub parties: HashMap<String, Party>,
+
+    #[serde(default)]
+    pub auto_update: AutoUpdateConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct AutoUpdateConfig {
+    #[serde(default)]
+    pub enabled: bool,
+
+    #[serde(default)]
+    pub parties: AutoUpdateParties,
+
+    #[serde(default)]
+    pub push: bool,
+
+    #[serde(default)]
+    pub quiet: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum AutoUpdateParties {
+    All(String), // "all"
+    Specific(Vec<String>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -59,6 +84,7 @@ impl Default for Config {
         Self {
             base_branch: default_base_branch(),
             parties: HashMap::new(),
+            auto_update: AutoUpdateConfig::default(),
         }
     }
 }
@@ -91,6 +117,23 @@ impl Default for ConflictPolicy {
 impl Default for ConflictMode {
     fn default() -> Self {
         ConflictMode::Manual
+    }
+}
+
+impl Default for AutoUpdateConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            parties: AutoUpdateParties::default(),
+            push: false,
+            quiet: false,
+        }
+    }
+}
+
+impl Default for AutoUpdateParties {
+    fn default() -> Self {
+        AutoUpdateParties::All("all".to_string())
     }
 }
 
@@ -140,6 +183,12 @@ impl Config {
         Self {
             base_branch: "main".to_string(),
             parties,
+            auto_update: AutoUpdateConfig {
+                enabled: true,
+                parties: AutoUpdateParties::All("all".to_string()),
+                push: false,
+                quiet: true,
+            },
         }
     }
 }
