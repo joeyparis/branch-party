@@ -1,11 +1,23 @@
 # Branch Party Configuration
+# Updated via interactive selection
 # See https://github.com/example/branch-party for documentation
 
 # Base branch to merge into (usually 'main' or 'develop')
 base_branch: main
 # Party definitions
 # Each party can contain branches or references to other parties (@party_name)
-parties: {}
+parties:
+  merge-test-1:
+    # Selected branches and party references
+    members:
+    - feature/test-a
+    - feature/test-b
+    # Options: listed, newest_first, oldest_first
+    merge_order: listed
+    conflict_policy:
+      # Options: ours, theirs, union, manual
+      default: manual
+      overrides: []
 auto_update:
   enabled: false
 # Party definitions
