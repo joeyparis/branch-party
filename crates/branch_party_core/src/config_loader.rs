@@ -52,7 +52,7 @@ impl ConfigLoader {
     }
 
     fn load_repo_config(&self) -> Result<Option<Config>> {
-        let config_path = self.repo_path.join(".branch-party").join("config.yaml");
+        let config_path = self.repo_path.join(".git").join("branch-party").join("config.yaml");
         if config_path.exists() {
             let contents = std::fs::read_to_string(&config_path)?;
             let config: Config = serde_yaml::from_str(&contents)?;
@@ -88,7 +88,7 @@ impl ConfigLoader {
 
     /// Write a starter config file to the repo
     pub fn init_repo_config(&self, with_sample: bool) -> Result<PathBuf> {
-        let config_dir = self.repo_path.join(".branch-party");
+        let config_dir = self.repo_path.join(".git").join("branch-party");
         std::fs::create_dir_all(&config_dir)?;
 
         let config_path = config_dir.join("config.yaml");
@@ -111,6 +111,7 @@ impl ConfigLoader {
         let mut result = String::new();
         
         result.push_str("# Branch Party Configuration\n");
+        result.push_str("# This config is stored in .git/branch-party/ so it's available on all branches\n");
         result.push_str("# See https://github.com/example/branch-party for documentation\n\n");
         
         if with_sample {
@@ -138,7 +139,7 @@ impl ConfigLoader {
 
     /// Get the repo config path
     pub fn repo_config_path(&self) -> PathBuf {
-        self.repo_path.join(".branch-party").join("config.yaml")
+        self.repo_path.join(".git").join("branch-party").join("config.yaml")
     }
 
     /// Get the global config path
