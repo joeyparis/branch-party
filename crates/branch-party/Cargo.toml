@@ -6,6 +6,9 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
 description.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -15,7 +18,7 @@ name = "branch-party"
 path = "src/main.rs"
 
 [dependencies]
-branch_party_core = { path = "../branch_party_core" }
+branch_party_core = { version = "0.1.0", path = "../branch_party_core" }
 clap = { workspace = true }
 clap_complete = { workspace = true }
 inquire = { workspace = true }
