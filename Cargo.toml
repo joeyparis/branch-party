@@ -11,8 +11,11 @@ edition = "2021"
 rust-version = "1.75"
 authors = ["Joey <joey@example.com>"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/example/branch-party"
-description = "A CLI tool for creating and maintaining party branches"
+repository = "https://github.com/yourusername/branch-party"
+homepage = "https://github.com/yourusername/branch-party"
+documentation = "https://docs.rs/branch-party"
+readme = "README.md"
+description = "A CLI tool for creating and maintaining party branches - automated git branch merging for development workflows"
 keywords = ["git", "cli", "merge", "branch", "development"]
 categories = ["command-line-utilities", "development-tools"]
 

@@ -1,67 +1,97 @@
-# Branch Party 🎉
+# 🎉 Branch Party
 
-A CLI tool for creating and maintaining "party branches" - automatically updated branches that merge multiple source branches into one for testing and deployment.
+A CLI tool for creating and maintaining "party branches" - automated git branch merging for development workflows.
+
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
+
+## What is Branch Party?
+
+Branch Party automates the creation and maintenance of "party branches" - combined branches that merge multiple feature branches together for testing, staging, or integration purposes.
+
+**Key Features:**
+- 🚀 **Automated Party Branch Creation**: Combine multiple feature branches into party branches
+- 🔄 **Auto-Update on Commits**: Party branches automatically update when member branches change  
+- 🛡️ **Protection**: Prevents direct commits to party branches
+- 📋 **Flexible Configuration**: YAML-based configuration with support for complex merge strategies
+- 🎯 **Interactive Mode**: Select branches interactively or configure via CLI
+- 🔍 **Conflict Resolution**: Configurable conflict resolution strategies per file or globally
 
 ## Status
 
-This is a **work in progress**. Currently implemented:
-
-✅ **Core Foundation**
-- Rust workspace with proper crate structure
-- Configuration system with precedence (CLI > env > repo config > global config > defaults)
-- Git repository abstraction layer with git2
-- Complete CLI interface with clap
-- Error handling with structured error types
-- Data models for configurations, reports, and merge plans
-
-✅ **Working Commands**
-- `init` - Initialize configuration in current repository
-- `list` - List all parties and their members  
-- `validate` - Validate configuration and party definitions
-- `completions` - Generate shell completions
-
-🚧 **In Progress**
-- Party resolution and merge planning (DAG traversal, cycle detection)
-- Merge engine with conflict policies
-- Reporting system (JSON/Markdown outputs)
-- Full test coverage
-
-❌ **Not Yet Implemented**
-- `run` - Execute party merges
-- `plan` - Show merge plan without executing
-- `dry-run` - Simulate merges
-- `status` - Show last run status
-- `report` - Show run reports
-- `clean` - Clean up party branches
+✅ **Fully Implemented**
+- Complete CLI with all core commands
+- Git hooks for automatic updates (pre-commit, post-commit, post-merge)
+- Party resolution and merge planning with cycle detection
+- Advanced merge engine with conflict policies
+- Configuration system with full precedence
 - Interactive branch selection
+- Auto-update functionality
+- Protection against direct party branch commits
+
+## Installation
+
+### Via Cargo (Recommended)
+```bash
+cargo install branch-party
+```
+
+### From Source
+```bash
+git clone https://github.com/yourusername/branch-party
+cd branch-party
+cargo install --path .
+```
+
+### Pre-built Binaries
+Download from the [releases page](https://github.com/yourusername/branch-party/releases)
 
 ## Quick Start
 
+### 1. Initialize in your repository
 ```bash
-# Build the project
-cargo build --release
-
-# Initialize configuration with samples
-cargo run --bin branch-party -- init --with-sample
-
-# List configured parties  
-cargo run --bin branch-party -- list
-
-# Interactive branch selection
-cargo run --bin branch-party -- select
-
-# Create new party interactively
-cargo run --bin branch-party -- select --new
-
-# Configure specific party
-cargo run --bin branch-party -- select --party my-party
-
-# Validate configuration
-cargo run --bin branch-party -- validate
-
-# Get help
-cargo run --bin branch-party -- --help
+cd your-project
+branch-party init --with-sample
 ```
+
+### 2. Configure your parties
+```yaml
+# .git/branch-party/config.yaml
+parties:
+  qa:
+    members:
+    - feature/user-auth
+    - feature/payments  
+    merge_order: listed
+    conflict_policy:
+      default: manual
+
+auto_update:
+  enabled: true
+  parties: all
+```
+
+### 3. Create party branches
+```bash
+branch-party run --party qa
+```
+
+### 4. Enable automatic updates
+```bash
+branch-party init --with-hooks
+```
+
+Now when you commit to `feature/user-auth`, the `qa` party branch automatically updates!
+
+## Commands
+
+- **`init`** - Initialize branch-party in current repository
+- **`run --party <name>`** - Create/update a party branch
+- **`list`** - Show all configured parties
+- **`plan --party <name>`** - Preview merge plan without executing
+- **`validate`** - Validate configuration
+- **`select`** - Interactive branch selection
+- **`completions <shell>`** - Generate shell completions
 
 ## Configuration
 
