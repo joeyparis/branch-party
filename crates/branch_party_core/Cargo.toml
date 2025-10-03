@@ -1,0 +1,31 @@
+[package]
+name = "branch_party_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core library for branch-party CLI tool"
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+git2 = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+serde_json = { workspace = true }
+petgraph = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+directories = { workspace = true }
+time = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+indicatif = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+assert_cmd = { workspace = true }
+predicates = { workspace = true }
