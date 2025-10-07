@@ -220,6 +220,7 @@ impl<'a> MergePlanner<'a> {
 struct MergeAnalysis {
     is_fast_forward: bool,
     conflicted_files: Vec<String>,
+    #[allow(dead_code)] // Reserved for future merge base analysis
     merge_base: Option<String>,
 }
 
