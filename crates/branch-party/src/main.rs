@@ -408,10 +408,10 @@ fn main() -> Result<()> {
         Commands::Status => {
             println!("Status - Not yet implemented");
         }
-        Commands::Report { last, id, format } => {
+        Commands::Report { last: _, id: _, format: _ } => {
             println!("Report - Not yet implemented");
         }
-        Commands::Clean { party } => {
+        Commands::Clean { party: _ } => {
             println!("Clean - Not yet implemented");
         }
         Commands::AutoUpdate { branch } => {

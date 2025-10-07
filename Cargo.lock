@@ -112,7 +112,7 @@ checksum = "2261d10cca569e4643e526d8dc2e62e433cc8aba21ab764233731f8d369bf394"
 
 [[package]]
 name = "branch-party"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "branch_party_core",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "branch_party_core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "assert_cmd",

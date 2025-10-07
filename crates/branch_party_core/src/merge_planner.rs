@@ -1,6 +1,6 @@
 use crate::{
     Config, MergePlan, MergeStep, MergeOrderStrategy, ConflictPolicy, GitRepo, 
-    Error, Result, AutoUpdateConfig
+    Error, Result
 };
 use crate::party_resolver::PartyResolver;
 use tracing::{debug, info, warn};
@@ -293,7 +293,7 @@ pub fn format_plan(plan: &MergePlan, verbose: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Config, Party};
+    use crate::{Config, Party, AutoUpdateConfig};
     use std::collections::HashMap;
     use tempfile::TempDir;
 
