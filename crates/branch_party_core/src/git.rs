@@ -241,20 +241,54 @@ impl GitRepo {
 
         // Regular merge
         debug!("Performing regular merge");
-        let merge_commit_oid = self.perform_merge(&head_commit, &source_commit, source_branch)?;
-        Ok(MergeResult::Merged(merge_commit_oid))
+        match self.perform_merge(&head_commit, &source_commit, source_branch) {
+            Ok(merge_commit_oid) => Ok(MergeResult::Merged(merge_commit_oid)),
+            Err(Error::MergeConflict { .. }) => {
+                info!("Merge resulted in conflicts, leaving for resolution");
+                Ok(MergeResult::Conflicts)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     fn perform_merge(&self, head_commit: &git2::Commit, source_commit: &git2::Commit, source_branch: &str) -> Result<String> {
         // Create merge index
-        let mut index = self.repo.merge_commits(head_commit, source_commit, None)?;
+        let merge_index = self.repo.merge_commits(head_commit, source_commit, None)?;
 
-        if index.has_conflicts() {
-            return Ok(String::new()); // Return empty string to indicate conflicts
+        if merge_index.has_conflicts() {
+            // Need to write the conflicted index to the working directory for conflict resolution
+            let mut repo_index = self.repo.index()?;
+            
+            // Clear the current index and read from the merge result
+            repo_index.clear()?;
+            
+            // Copy entries from merge index to repo index
+            for i in 0..merge_index.len() {
+                if let Some(entry) = merge_index.get(i) {
+                    repo_index.add(&entry)?;
+                }
+            }
+            
+            repo_index.write()?;
+            return Err(Error::merge_conflict(source_branch, "Merge conflicts detected"));
         }
 
+        // No conflicts - proceed with the merge
+        // First, write the merge result to the working directory index
+        let mut repo_index = self.repo.index()?;
+        repo_index.clear()?;
+        
+        // Copy entries from merge index to repo index
+        for i in 0..merge_index.len() {
+            if let Some(entry) = merge_index.get(i) {
+                repo_index.add(&entry)?;
+            }
+        }
+        
+        repo_index.write()?;
+        
         // Write the index as a tree
-        let tree_oid = index.write_tree_to(&self.repo)?;
+        let tree_oid = repo_index.write_tree()?;
         let tree = self.repo.find_tree(tree_oid)?;
 
         // Create merge commit
@@ -269,6 +303,10 @@ impl GitRepo {
             &tree,
             &[head_commit, source_commit],
         )?;
+
+        // Update working directory to match the committed tree
+        let commit_obj = self.repo.find_object(commit_oid, None)?;
+        self.repo.checkout_tree(&commit_obj, Some(CheckoutBuilder::default().force()))?;
 
         info!("Created merge commit: {}", commit_oid);
         Ok(commit_oid.to_string())

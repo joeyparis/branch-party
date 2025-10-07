@@ -315,6 +315,7 @@ mod tests {
         Config {
             base_branch: "main".to_string(),
             parties,
+            auto_update: crate::AutoUpdateConfig::default(),
         }
     }
 
@@ -364,6 +365,7 @@ mod tests {
         let config = Config {
             base_branch: "main".to_string(),
             parties,
+            auto_update: crate::AutoUpdateConfig::default(),
         };
 
         let resolver = PartyResolver::new(&config);

@@ -1,6 +1,6 @@
 use crate::{
     Config, MergePlan, MergeStep, MergeOrderStrategy, ConflictPolicy, GitRepo, 
-    Error, Result
+    Error, Result, AutoUpdateConfig
 };
 use crate::party_resolver::PartyResolver;
 use tracing::{debug, info, warn};
@@ -308,7 +308,8 @@ mod tests {
 
         Config {
             base_branch: "main".to_string(),
-            parties,
+            parties: HashMap::new(),
+            auto_update: AutoUpdateConfig::default(),
         }
     }
 
